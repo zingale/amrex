@@ -71,7 +71,7 @@ struct ParticleTileData
     }
 
     AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-    void unpackParticleData (const char* buffer, long src_offset, int dst_index,
+    void unpackParticleData (const char* buffer, Long src_offset, int dst_index,
                              const int* comm_real, const int* comm_int) const noexcept
     {
         AMREX_ASSERT(dst_index < m_size);
@@ -161,7 +161,7 @@ struct ConstParticleTileData
     const int* AMREX_RESTRICT * AMREX_RESTRICT m_runtime_idata;
 
     AMREX_GPU_HOST_DEVICE AMREX_FORCE_INLINE
-    void packParticleData(char* buffer, int src_index, long dst_offset,
+    void packParticleData(char* buffer, int src_index, Long dst_offset,
                           const int* comm_real, const int * comm_int) const noexcept
     {
         AMREX_ASSERT(src_index < m_size);
@@ -466,10 +466,10 @@ struct ParticleTile
 
     ConstParticleTileDataType getConstParticleTileData () const
     {
-        for (int i = 0; i < m_runtime_r_ptrs.size(); ++i) {
+        for (size_t i = 0; i < m_runtime_r_ptrs.size(); ++i) {
             m_runtime_r_cptrs[i] = m_soa_tile.GetRealData(NArrayReal + i).dataPtr();
         }
-        for (int i = 0; i < m_runtime_i_ptrs.size(); ++i) 
+        for (size_t i = 0; i < m_runtime_i_ptrs.size(); ++i)
             m_runtime_i_cptrs[i] = m_soa_tile.GetIntData(NArrayInt + i).dataPtr();
 
         ConstParticleTileDataType ptd;

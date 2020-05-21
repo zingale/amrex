@@ -28,6 +28,9 @@ using gpuDeviceProp_t = cudaDeviceProp;
         int maxGridSize[3];
         int warpSize;
         Long maxMemAllocSize; // oneAPI only
+        int managedMemory;
+        int concurrentManagedAccess;
+        int maxParameterSize;
     };
 #endif
 
@@ -49,9 +52,9 @@ public:
     static cudaStream_t cudaStream () noexcept { return gpu_stream; }
 #endif
 #ifdef AMREX_USE_DPCPP
-    static sycl::ordered_queue& nullQueue () noexcept { return *(gpu_default_stream.queue); }
-    static sycl::ordered_queue& streamQueue () noexcept { return *(gpu_stream.queue); }
-    static sycl::ordered_queue& streamQueue (int i) noexcept { return *(gpu_streams[i].queue); }
+    static sycl::queue& nullQueue () noexcept { return *(gpu_default_stream.queue); }
+    static sycl::queue& streamQueue () noexcept { return *(gpu_stream.queue); }
+    static sycl::queue& streamQueue (int i) noexcept { return *(gpu_streams[i].queue); }
     static bool onNullStream () noexcept { return gpu_stream == gpu_default_stream; }
     static bool onNullStream (gpuStream_t stream) noexcept { return stream == gpu_default_stream; }
 #endif
@@ -76,7 +79,7 @@ public:
 #endif
 
 #if ( defined(__CUDACC__) && (__CUDACC_VER_MAJOR__ >= 10) )
-    // Generic graph selection. These should be called by users. 
+    // Generic graph selection. These should be called by users.
     static void startGraphRecording(bool first_iter, void* h_ptr, void* d_ptr, size_t sz);
     static cudaGraphExec_t stopGraphRecording(bool last_iter);
 

@@ -24,6 +24,8 @@ This module
 * sets internal variables AMREX_C_SCRIPTS_DIR, AMREX_BUILDINFO_IFILE,
   and AMREX_TOP_DIR
 
+* defines cache variable AMREX_BUILD_DATETIME
+
 * provides the function "generate_buildinfo(_target _git_dir)"
 
 #]=======================================================================]
@@ -44,6 +46,9 @@ set( AMREX_BUILDINFO_IFILE ${CMAKE_CURRENT_LIST_DIR}/AMReX_buildInfo.cpp.in
 
 set( AMREX_C_SCRIPTS_DIR "${AMREX_TOP_DIR}/Tools/C_scripts"
    CACHE INTERNAL "Path to AMReX' C_scripts dir")
+
+set(AMREX_BUILD_DATETIME "" CACHE STRING
+   "User defined build date and time. Set ONLY for reproducibly built binary distributions")
 
 #
 # FUNCTION: generate_buildinfo(_target _git_dir)
@@ -67,8 +72,13 @@ function (generate_buildinfo _target _git_dir)
    # Set variables to be used in generated source file
    #
 
-   # Date and time
-   string(TIMESTAMP BUILD_DATE "%Y-%m-%d %H:%M:%S"  )
+   # Date and time -- C++ preprocessor macros
+   # If AMREX_BUILD_DATETIME is not set, use macros __DATE__ and __TIME__
+   if (AMREX_BUILD_DATETIME)
+      set(BUILD_DATE "\"${AMREX_BUILD_DATETIME}\"")
+   else()
+      set(BUILD_DATE "__DATE__ \" \"  __TIME__" )
+   endif ()
 
    # Target build directory
    get_target_property(BUILD_DIR ${_target} BINARY_DIR)
@@ -109,6 +119,8 @@ function (generate_buildinfo _target _git_dir)
             endif ()
          endif ()
 
+         # Manually escape quotes
+         string(REPLACE "\"" "\\\""  _${_l}${_p} "${_${_l}${_p}}")
       endforeach()
 
       # The configure file needs ${_l}_FLAGS: we set these variables here
@@ -146,28 +158,30 @@ function (generate_buildinfo _target _git_dir)
          WORKING_DIRECTORY ${_git_dir}
          OUTPUT_VARIABLE _hash )
       string(STRIP "${_hash}" _hash)
-      set(_hash "\"${_hash}\"")  # add quotes
-      set(GIT_DECLS "static const char HASH1[] = ${_hash};\n")
+      set(GIT_DECLS "static const char HASH1[] = \"${_hash}\";\n")
       set(GIT_CASE  "case 1: return HASH1;\n")
    endif ()
 
    # AMReX app code
-   if (AMReX_GIT_VERSION)
+   if (AMReX_GIT_VERSION)  # If using AMReX as a library
       set(GIT_DECLS "${GIT_DECLS}  static const char HASH2[] = ${AMReX_GIT_VERSION};")
       set(GIT_CASE  "${GIT_CASE}    case 2: return HASH2;")
-   elseif ( Git_FOUND AND (EXISTS ${AMREX_TOP_DIR}/.git) )
+   elseif (AMREX_GIT_VERSION)  # If using AMReX via add_subdirectory()
+      set(GIT_DECLS "${GIT_DECLS}  static const char HASH2[] = \"${AMREX_GIT_VERSION}\";")
+      set(GIT_CASE  "${GIT_CASE}    case 2: return HASH2;")
+   elseif ( Git_FOUND AND (EXISTS ${AMREX_TOP_DIR}/.git) )   # Backup case
       execute_process(
          COMMAND git describe --abbrev=12 --dirty --always --tags
          WORKING_DIRECTORY ${AMREX_TOP_DIR}
          OUTPUT_VARIABLE _hash )
-      string(STRIP "${_hash}" _hash)  # add quotes
+      string(STRIP "${_hash}" _hash)
       set(GIT_DECLS "${GIT_DECLS}  static const char HASH2[] = \"${_hash}\";")
       set(GIT_CASE  "${GIT_CASE}    case 2: return HASH2;")
    endif ()
 
    # Other variables to be left unfilled for now
-   set(BUILDGIT_DECLS "static const char HASH[] = {};")
-   set(BUILDGIT_NAME  "static const char NAME[] = {};")
+   set(BUILDGIT_DECLS "static const char HASH[] = \"\";")
+   set(BUILDGIT_NAME  "static const char NAME[] = \"\";")
 
    # Generate AMReX_buildInfo.cpp
    configure_file( ${AMREX_BUILDINFO_IFILE}
@@ -186,6 +200,13 @@ function (generate_buildinfo _target _git_dir)
    target_include_directories( ${_target}
       PUBLIC
       $<BUILD_INTERFACE:${AMREX_C_SCRIPTS_DIR}>
+      )
+
+   # Make AMReX_buildInfo.cpp always out of date before building
+   add_custom_command( TARGET ${_target}
+      PRE_BUILD
+      COMMAND ${CMAKE_COMMAND} -E touch_nocreate AMReX_buildInfo.cpp
+      WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
       )
 
 endfunction ()

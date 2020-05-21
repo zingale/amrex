@@ -38,6 +38,7 @@
 #include <AMReX_MultiFab.H>
 #include <AMReX_iMultiFab.H>
 #include <AMReX_VisMF.H>
+#include <AMReX_AsyncOut.H>
 #endif
 
 #ifdef BL_LAZY
@@ -474,6 +475,7 @@ amrex::Initialize (int& argc, char**& argv, bool build_parm_parse,
     MultiFab::Initialize();
     iMultiFab::Initialize();
     VisMF::Initialize();
+    AsyncOut::Initialize();
 #ifdef AMREX_USE_EB
     EB2::Initialize();
 #endif
@@ -484,9 +486,14 @@ amrex::Initialize (int& argc, char**& argv, bool build_parm_parse,
     if (system::verbose > 0)
     {
 #ifdef BL_USE_MPI
+
         amrex::Print() << "MPI initialized with "
                        << ParallelDescriptor::NProcs()
                        << " MPI processes\n";
+
+        int provided = -1;
+        MPI_Query_thread(&provided);
+        amrex::Print() << "MPI initialized with thread support level " << provided << std::endl;
 #endif
         
 #ifdef _OPENMP

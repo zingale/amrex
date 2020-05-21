@@ -34,7 +34,6 @@ ifeq ($(USE_DPCPP),TRUE)
   USE_HIP := FALSE
   # disable mpi, fortran and ccache for now
   USE_MPI := FALSE
-  BL_NO_FORT := TRUE
   USE_CCACHE := FALSE
 endif
 
@@ -194,6 +193,15 @@ ifdef USE_MPI
   USE_MPI := $(strip $(USE_MPI))
 else
   USE_MPI := FALSE
+endif
+
+ifdef MPI_THREAD_MULTIPLE
+  MPI_THREAD_MULTIPLE := $(strip $(MPI_THREAD_MULTIPLE))
+  ifeq ($(MPI_THREAD_MULTIPLE),TRUE)
+    USE_MPI := TRUE
+  endif
+else
+  MPI_THREAD_MULTIPLE := FALSE
 endif
 
 ifdef USE_CONDUIT
@@ -538,10 +546,16 @@ ifeq ($(USE_ARRAYVIEW), TRUE)
 endif
 
 ifeq ($(USE_MPI),TRUE)
-    MPISuffix	:= .MPI
-    CPPFLAGS	+= -DBL_USE_MPI -DAMREX_USE_MPI
+    CPPFLAGS += -DBL_USE_MPI -DAMREX_USE_MPI
+
+    ifeq ($(MPI_THREAD_MULTIPLE),TRUE)
+        MPISuffix := .MTMPI
+        CPPFLAGS += -DAMREX_MPI_THREAD_MULTIPLE
+    else
+        MPISuffix := .MPI
+    endif
 else
-    MPISuffix	:=
+    MPISuffix :=
 endif
 
 ifeq ($(USE_MPI3),TRUE)

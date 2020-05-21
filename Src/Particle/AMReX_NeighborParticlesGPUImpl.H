@@ -264,16 +264,20 @@ updateNeighborsGPU ()
     }
     else
     {
+        Gpu::Device::synchronize();
         pinned_snd_buffer.resize(snd_buffer.size());
-        cudaMemcpyAsync(pinned_snd_buffer.dataPtr(), snd_buffer.dataPtr(), snd_buffer.size(), cudaMemcpyDeviceToHost);        
+        Gpu::dtoh_memcpy_async(pinned_snd_buffer.dataPtr(), snd_buffer.dataPtr(), snd_buffer.size());
         neighbor_copy_plan.buildMPIFinish(this->BufferMap());
+        Gpu::Device::synchronize();
         communicateParticlesStart(*this, neighbor_copy_plan, pinned_snd_buffer, pinned_rcv_buffer);
         rcv_buffer.resize(pinned_rcv_buffer.size());
         unpackBuffer(*this, neighbor_copy_plan, snd_buffer, NeighborUnpackPolicy());
         communicateParticlesFinish(neighbor_copy_plan);
-        cudaMemcpyAsync(rcv_buffer.dataPtr(), pinned_rcv_buffer.dataPtr(), pinned_rcv_buffer.size(), cudaMemcpyHostToDevice);
+        Gpu::htod_memcpy_async(rcv_buffer.dataPtr(), pinned_rcv_buffer.dataPtr(), pinned_rcv_buffer.size());
         unpackRemotes(*this, neighbor_copy_plan, rcv_buffer, NeighborUnpackPolicy());
     }
+
+    Gpu::Device::synchronize();
 }
 
 template <int NStructReal, int NStructInt>
@@ -294,61 +298,6 @@ clearNeighborsGPU()
         auto index = std::make_pair(src_grid, src_tile);
         auto& ptile = this->GetParticles(lev)[index];
         ptile.setNumNeighbors(0);
-    }
-}
-
-template <int NStructReal, int NStructInt>
-template <class CheckPair>
-void 
-NeighborParticleContainer<NStructReal, NStructInt>::
-buildNeighborListGPU(CheckPair check_pair)
-{
-    BL_PROFILE("NeighborParticleContainer<NStructReal, NStructInt>::buildNeighborListGPU");
-
-    AMREX_ALWAYS_ASSERT(this->numLevels() == 1);
-
-    const int lev = 0;
-    const Geometry& geom = this->Geom(lev);
-    auto& plev  = this->GetParticles(lev);
-
-    for(MFIter mfi = this->MakeMFIter(lev); mfi.isValid(); ++mfi)
-    {
-        int gid = mfi.index();
-        int tid = mfi.LocalTileIndex();        
-        auto index = std::make_pair(gid, tid);
-
-        auto& ptile = plev[index];
-        auto& aos   = ptile.GetArrayOfStructs();
-
-        Box bx = mfi.tilebox();
-        bx.grow(m_num_neighbor_cells);
-
-        AMREX_ASSERT(numParticlesOutOfRange(*this, m_num_neighbor_cells) == 0);
-        
-        m_neighbor_list[index].build(aos(), bx, geom, check_pair);
-    }
-}
-
-template <int NStructReal, int NStructInt>
-void 
-NeighborParticleContainer<NStructReal, NStructInt>::
-printNeighborListGPU()
-{
-    BL_PROFILE("NeighborParticleContainer<NStructReal, NStructInt>::printNeighborListGPU");
-
-    AMREX_ALWAYS_ASSERT(this->numLevels() == 1);
-
-    const int lev = 0;
-    const Geometry& geom = this->Geom(lev);
-    auto& plev  = this->GetParticles(lev);
-
-    for(MFIter mfi = this->MakeMFIter(lev); mfi.isValid(); ++mfi)
-    {
-        int gid = mfi.index();
-        int tid = mfi.LocalTileIndex();
-        auto index = std::make_pair(gid, tid);
-
-        m_neighbor_list[index].print();
     }
 }
 

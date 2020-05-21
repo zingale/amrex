@@ -53,15 +53,15 @@ are new to git, you can follow one of these tutorials:
 ### Make your own fork and create a branch on it
 
 The basic workflow is:
-- fork the main repo (or update it if you already created it);
+- Fork the main repo (or update it if you already created it).
 - Implement your changes and push them on a new branch `<branch_name>` on
-your fork;
+your fork.
 - Create a Pull Request from branch `<branch_name>` on your fork to branch
 `development` on the main AMReX repository.
 
 First, let us setup your local git repo. Make your own fork of the main
 (`upstream`) repository:
-on the [AMReX Github page](https://github.com/atmyers/amrex), press the
+on the [AMReX Github page](https://github.com/AMReX-Codes/amrex), press the
 fork button. 
 
 If you already had a fork of AMReX prior to 4/17/2020, we recommend deleting it and re-forking.
@@ -76,14 +76,12 @@ git clone --branch development https://github.com/<myGithubUsername>/amrex.git
 # Navigate into your repo, add a new remote for the main AMReX repo, and fetch it
 cd amrex
 git remote add upstream https://github.com/AMReX-Codes/amrex
+git remote set-url --push upstream https://github.com/<myGithubUsername>/amrex.git
 git fetch upstream
 
 # We recommend setting your development and master branches to track the upstream ones instead of your fork:
 git branch -u upstream/development
-git branch -u upstream/master
-
-# Set push for the upstream remote to the fork
-git remote set-url --push upstream https://github.com/<myGithubUsername>/amrex.git
+git checkout -t -b master upstream/master
 ```
 Now you are free to play with your fork (for additional information, you can visit the
 [Github fork help page](https://help.github.com/en/articles/fork-a-repo)).
@@ -136,6 +134,10 @@ git pull upstream development
 ```
 and fix any conflicts that may occur.
 
+Do not merge your branch for PR into your local `development` branch,
+because it will make you local `development` branch diverge from the
+matching branch in the main repository after your PR is merged.
+
 ### Submit a Pull Request
 
 A Pull Request is the way to efficiently visualize the changes you made
@@ -162,6 +164,18 @@ If you want to implement a feature and are not too sure how to split it, just op
 Even before your work is ready to merge, it can be convenient to create a PR
 (so you can use Github tools to visualize your changes). In this case, please
 make a "draft" PR using the drop-down menu next to the "Create pull request" button.
+
+Once your pull request is made, we will review and potentially merge it.
+We recommend always creating a new branch for each pull request, as per the above instructions.
+Once your pull request is merged, you can delete your local PR branch with
+```
+git branch -D <branch_name>
+```
+
+and you can delete the remote one on your fork with
+```
+git push origin --delete <branch_name>
+```
 
 ## Core Developers
 

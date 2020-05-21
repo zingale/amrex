@@ -9,6 +9,8 @@
 #include <AMReX_BLBackTrace.H>
 #include <AMReX_ParallelDescriptor.H>
 #include <AMReX_Print.H>
+#include <AMReX_VisMF.H>
+#include <AMReX_AsyncOut.H>
 #include <AMReX.H>
 
 #ifdef AMREX_TINY_PROFILING
@@ -32,7 +34,10 @@ std::stack<std::pair<std::string, std::string> >  BLBackTrace::bt_stack;
 void
 BLBackTrace::handler(int s)
 {
+
     signal(s, SIG_DFL);
+
+    AsyncOut::Finalize();
 
     switch (s) {
     case SIGSEGV:
@@ -158,7 +163,7 @@ BLBackTrace::print_backtrace_info (FILE* f)
 {
 #ifdef AMREX_BACKTRACE_SUPPORTED
 
-    const int nbuf = 32;
+    const int nbuf = 64;
     void *bt_buffer[nbuf];
     int nentries = backtrace(bt_buffer, nbuf);
 
