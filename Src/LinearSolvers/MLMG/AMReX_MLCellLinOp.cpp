@@ -281,13 +281,14 @@ MLCellLinOp::makeNGrids (int grid_size) const
 }
 
 void
-MLCellLinOp::restriction (int, int, MultiFab& crse, MultiFab& fine) const
+MLCellLinOp::restriction (int amrlev, int cmglev, MultiFab& crse, MultiFab& fine) const
 {
     const int ncomp = getNComp();
 #ifdef AMREX_SOFT_PERF_COUNTERS
     perf_counters.restrict(crse);
 #endif
-    amrex::average_down(fine, crse, 0, ncomp, 2);
+    IntVect ratio = (amrlev > 0) ? IntVect(2) : mg_coarsen_ratio_vec[cmglev-1];
+    amrex::average_down(fine, crse, 0, ncomp, ratio);
 }
 
 void
@@ -299,6 +300,12 @@ MLCellLinOp::interpolation (int amrlev, int fmglev, MultiFab& fine, const MultiF
 
     const int ncomp = getNComp();
 
+    Dim3 ratio3 = {2,2,2};
+    IntVect ratio = (amrlev > 0) ? IntVect(2) : mg_coarsen_ratio_vec[fmglev];
+    AMREX_D_TERM(ratio3.x = ratio[0];,
+                 ratio3.y = ratio[1];,
+                 ratio3.z = ratio[2];);
+
 #ifdef _OPENMP
 #pragma omp parallel if (Gpu::notInLaunchRegion())
 #endif
@@ -309,9 +316,9 @@ MLCellLinOp::interpolation (int amrlev, int fmglev, MultiFab& fine, const MultiF
         Array4<Real> const& ffab = fine.array(mfi);
         AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( bx, ncomp, i, j, k, n,
         {
-            int ic = amrex::coarsen(i,2);
-            int jc = amrex::coarsen(j,2);
-            int kc = amrex::coarsen(k,2);
+            int ic = amrex::coarsen(i,ratio3.x);
+            int jc = amrex::coarsen(j,ratio3.y);
+            int kc = amrex::coarsen(k,ratio3.z);
             ffab(i,j,k,n) += cfab(ic,jc,kc,n);
         });
     }    
@@ -900,27 +907,35 @@ MLCellLinOp::applyMetricTerm (int amrlev, int mglev, MultiFab& rhs) const
     {
         const Box& tbx = mfi.tilebox();
         Array4<Real> const& rhsarr = rhs.array(mfi);
+#if (AMREX_SPACEDIM == 1)
         if (cc) {
             AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( tbx, ncomp, i, j, k, n,
             {
                 Real rc = probxlo + (i+0.5)*dx;
-#if (AMREX_SPACEDIM == 2)
-                rhsarr(i,j,k,n) *= rc;
-#else
                 rhsarr(i,j,k,n) *= rc*rc;
-#endif
             });
         } else {
             AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( tbx, ncomp, i, j, k, n,
             {
                 Real re = probxlo + i*dx;
-#if (AMREX_SPACEDIM == 2)
-                rhsarr(i,j,k,n) *= re;
-#else
                 rhsarr(i,j,k,n) *= re*re;
-#endif
             });
         }
+#elif (AMREX_SPACEDIM == 2)
+        if (cc) {
+            AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( tbx, ncomp, i, j, k, n,
+            {
+                Real rc = probxlo + (i+0.5)*dx;
+                rhsarr(i,j,k,n) *= rc;
+            });
+        } else {
+            AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( tbx, ncomp, i, j, k, n,
+            {
+                Real re = probxlo + i*dx;
+                rhsarr(i,j,k,n) *= re;
+            });
+        }
+#endif
     }
 #endif
 }
@@ -947,28 +962,37 @@ MLCellLinOp::unapplyMetricTerm (int amrlev, int mglev, MultiFab& rhs) const
     {
         const Box& tbx = mfi.tilebox();
         Array4<Real> const& rhsarr = rhs.array(mfi);
+#if (AMREX_SPACEDIM == 1)
         if (cc) {
             AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( tbx, ncomp, i, j, k, n,
             {
                 Real rcinv = 1.0/(probxlo + (i+0.5)*dx);
-#if (AMREX_SPACEDIM == 2)
-                rhsarr(i,j,k,n) *= rcinv;
-#else
                 rhsarr(i,j,k,n) *= rcinv*rcinv;
-#endif
             });
         } else {
             AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( tbx, ncomp, i, j, k, n,
             {
                 Real re = probxlo + i*dx;
                 Real reinv = (re==0.0) ? 0.0 : 1./re;
-#if (AMREX_SPACEDIM == 2)
-                rhsarr(i,j,k,n) *= reinv;
-#else
                 rhsarr(i,j,k,n) *= reinv*reinv;
-#endif
             });
         }
+#elif (AMREX_SPACEDIM == 2)
+        if (cc) {
+            AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( tbx, ncomp, i, j, k, n,
+            {
+                Real rcinv = 1.0/(probxlo + (i+0.5)*dx);
+                rhsarr(i,j,k,n) *= rcinv;
+            });
+        } else {
+            AMREX_HOST_DEVICE_PARALLEL_FOR_4D ( tbx, ncomp, i, j, k, n,
+            {
+                Real re = probxlo + i*dx;
+                Real reinv = (re==0.0) ? 0.0 : 1./re;
+                rhsarr(i,j,k,n) *= reinv;
+            });
+        }
+#endif
     }
 #endif
 }
