@@ -239,7 +239,7 @@ struct ParticleTile
     static constexpr int NAR = NArrayReal;
     static constexpr int NAI = NArrayInt;
 
-    using SuperParticleType = Particle<NStructReal + NArrayReal, NStructInt + NArrayReal>;
+    using SuperParticleType = Particle<NStructReal + NArrayReal, NStructInt + NArrayInt>;
 
     using AoS = ArrayOfStructs<NStructReal, NStructInt, Allocator>;
     using ParticleVector = typename AoS::ParticleVector;
@@ -331,7 +331,7 @@ struct ParticleTile
     /// Add one particle to this tile.
     ///
     template < int NR = NArrayReal, int NI = NArrayInt,
-               typename std::enable_if<NR != 0 or NI != 0>::type = 0 >
+               EnableIf_t<NR != 0 or NI != 0, int> foo = 0>
     void push_back (const SuperParticleType& sp)
     {
         auto np = numParticles();
@@ -488,12 +488,15 @@ struct ParticleTile
 
     ParticleTileDataType getParticleTileData ()
     {
-        for (std::size_t i = 0; i < m_runtime_r_ptrs.size(); ++i) {
-            m_runtime_r_ptrs[i] = m_soa_tile.GetRealData(NArrayReal + i).dataPtr();
+        int index = NArrayReal;
+        for (auto& r_ptr : m_runtime_r_ptrs) {
+            r_ptr = m_soa_tile.GetRealData(index++).dataPtr();
         }
-        for (std::size_t i = 0; i < m_runtime_i_ptrs.size(); ++i)
-            m_runtime_i_ptrs[i] = m_soa_tile.GetIntData(NArrayInt + i).dataPtr();
 
+        index = NArrayInt;
+        for (auto& i_ptr : m_runtime_i_ptrs) {
+            i_ptr = m_soa_tile.GetIntData(index++).dataPtr();
+        }
         ParticleTileDataType ptd;
         ptd.m_aos = m_aos_tile().dataPtr();
         for (int i = 0; i < NArrayReal; ++i)
@@ -510,11 +513,15 @@ struct ParticleTile
 
     ConstParticleTileDataType getConstParticleTileData () const
     {
-        for (size_t i = 0; i < m_runtime_r_ptrs.size(); ++i) {
-            m_runtime_r_cptrs[i] = m_soa_tile.GetRealData(NArrayReal + i).dataPtr();
+        int index = NArrayReal;
+        for (auto& r_ptr : m_runtime_r_cptrs) {
+            r_ptr = m_soa_tile.GetRealData(index++).dataPtr();
         }
-        for (size_t i = 0; i < m_runtime_i_ptrs.size(); ++i)
-            m_runtime_i_cptrs[i] = m_soa_tile.GetIntData(NArrayInt + i).dataPtr();
+
+        index = NArrayInt;
+        for (auto& i_ptr : m_runtime_i_cptrs) {
+            i_ptr = m_soa_tile.GetIntData(index++).dataPtr();
+        }
 
         ConstParticleTileDataType ptd;
         ptd.m_aos = m_aos_tile().dataPtr();
