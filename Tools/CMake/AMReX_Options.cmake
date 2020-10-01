@@ -144,7 +144,8 @@ endif ()
 #
 # AMReX components selection  ================================================
 #
-option( ENABLE_EB "Build EB Code" OFF )
+cmake_dependent_option( ENABLE_EB "Build with Embedded Boundary support" OFF
+   "NOT DIM EQUAL 1" OFF )
 print_option(ENABLE_EB)
 
 cmake_dependent_option( ENABLE_FORTRAN_INTERFACES "Build Fortran API" OFF
@@ -170,8 +171,8 @@ print_option( ENABLE_DP_PARTICLES )
 #
 
 # sensei
-option( ENABLE_SENSEI_INSITU "Enable SENSEI in situ infrastructure" OFF )
-print_option( ENABLE_SENSEI_INSITU )
+option( ENABLE_SENSEI "Enable SENSEI in situ infrastructure" OFF )
+print_option( ENABLE_SENSEI )
 
 # Conduit (requires CONDUIT_DIR)
 option( ENABLE_CONDUIT "Enable Conduit support" OFF )
