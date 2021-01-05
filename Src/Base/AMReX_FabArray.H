@@ -1,6 +1,7 @@
 
 #ifndef BL_FABARRAY_H
 #define BL_FABARRAY_H
+#include <AMReX_Config.H>
 
 #include <iostream>
 #include <cstring>
@@ -37,7 +38,7 @@
 #include <AMReX_MakeType.H>
 #include <AMReX_TypeTraits.H>
 #include <AMReX_LayoutData.H>
-#include <AMReX_BaseFab.H>
+#include <AMReX_BaseFabUtility.H>
 
 #include <AMReX_Gpu.H>
 
@@ -1511,7 +1512,7 @@ FabArray<FAB>::setDomainBndry (value_type val,
     for (MFIter fai(*this); fai.isValid(); ++fai)
     {
         const Box& gbx = fai.fabbox();
-        if (not domain_box.contains(gbx))
+        if (! domain_box.contains(gbx))
         {
             get(fai).template setComplement<RunOn::Device>(val, domain_box, strt_comp, ncomp);
         }

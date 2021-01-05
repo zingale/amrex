@@ -48,11 +48,16 @@
 #include <xmmintrin.h>
 #endif
 
+#if !(defined(_MSC_VER) && defined(__CUDACC__))
+//MSVC can't pre-processor cfenv with `Zc:preprocessor`
+//https://developercommunity.visualstudio.com/content/problem/1271183/zcpreprocessor-e-crashes-when-given.html
+#include <cfenv>
+#endif
+
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <csignal>
-#include <cfenv>
 #include <iostream>
 #include <iomanip>
 #include <new>
@@ -581,6 +586,10 @@ amrex::Finalize ()
 void
 amrex::Finalize (amrex::AMReX* pamrex)
 {
+#ifdef AMREX_USE_GPU
+    Gpu::synchronize();
+#endif
+
     AMReX::erase(pamrex);
 
     BL_TINY_PROFILE_FINALIZE();
