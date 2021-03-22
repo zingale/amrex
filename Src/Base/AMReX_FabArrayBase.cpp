@@ -1,5 +1,4 @@
 
-#include <algorithm>
 #include <AMReX_FabArrayBase.H>
 #include <AMReX_ParmParse.H>
 #include <AMReX_Utility.H>
@@ -18,6 +17,8 @@
 #include <AMReX_EB2.H>
 #include <AMReX_EBFabFactory.H>
 #endif
+
+#include <algorithm>
 
 namespace amrex {
 
@@ -2340,9 +2341,7 @@ FabArrayBase::updateBDKey ()
 #ifdef BL_USE_MPI
 
 bool
-FabArrayBase::CheckRcvStats(Vector<MPI_Status>& recv_stats,
-                            const Vector<std::size_t>& recv_size,
-                            int tag)
+CheckRcvStats (Vector<MPI_Status>& recv_stats, const Vector<std::size_t>& recv_size, int tag)
 {
     for (int i = 0, n = recv_size.size(); i < n; ++i) {
         if (recv_size[i] > 0) {

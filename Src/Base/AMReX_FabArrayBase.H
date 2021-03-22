@@ -2,11 +2,6 @@
 #define BL_FABARRAYBASE_H_
 #include <AMReX_Config.H>
 
-#ifdef AMREX_USE_OMP
-#include <omp.h>
-#endif
-
-#include <string>
 #include <AMReX_BoxArray.H>
 #include <AMReX_DistributionMapping.H>
 #include <AMReX_ParallelDescriptor.H>
@@ -15,6 +10,12 @@
 #include <AMReX_Print.H>
 #include <AMReX_Arena.H>
 #include <AMReX_Gpu.H>
+
+#ifdef AMREX_USE_OMP
+#include <omp.h>
+#endif
+
+#include <string>
 
 namespace amrex {
 
@@ -688,13 +689,11 @@ public:
     };
     static FabArrayStats m_FA_stats;
 
-#ifdef BL_USE_MPI
-    static bool CheckRcvStats(Vector<MPI_Status>& recv_stats,
-                              const Vector<std::size_t>& recv_size,
-                              int tag);
-#endif
-
 };
+
+#ifdef BL_USE_MPI
+bool CheckRcvStats (Vector<MPI_Status>& recv_stats, const Vector<std::size_t>& recv_size, int tag);
+#endif
 
 std::ostream& operator<< (std::ostream& os, const FabArrayBase::BDKey& id);
 
