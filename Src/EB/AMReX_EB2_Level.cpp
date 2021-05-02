@@ -152,7 +152,7 @@ Level::coarsenFromFine (Level& fineLevel, bool fill_boundary)
                 return {ierror};
             });
         }
-        ReduceTuple rv = reduce_data.value();
+        ReduceTuple rv = reduce_data.value(reduce_op);
         mvmc_error = amrex::max(0, amrex::get<0>(rv));
     }
 
@@ -378,7 +378,7 @@ Level::coarsenFromFine (Level& fineLevel, bool fill_boundary)
             });
         }
 
-        ReduceTuple rv = reduce_data.value();
+        ReduceTuple rv = reduce_data.value(reduce_op);
         error = amrex::max(0, amrex::get<0>(rv));
     }
 
@@ -414,6 +414,7 @@ Level::buildCellFlag ()
                      auto const& apz = m_areafrac[2].const_array(mfi););
         AMREX_HOST_DEVICE_FOR_3D ( bx, i, j, k,
         {
+            amrex::ignore_unused(k);
             build_cellflag_from_ap(AMREX_D_DECL(i,j,k),
                                    cflag, AMREX_D_DECL(apx,apy,apz));
         });
