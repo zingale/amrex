@@ -90,6 +90,13 @@ main (int   argc,
     VisMF::Read(mf_c, iFile1);
     VisMF::Read(mf_f, iFile2);
 
+    if (mf_c.contains_nan()) {
+        Abort("First plotfile contains NaN(s)");
+    }
+    if (mf_f.contains_nan()) {
+        Abort("Second plotfile contains NaN(s)");
+    }
+
     // check number of components
     if (mf_c.nComp() != mf_f.nComp()) {
         Abort("plotfiles do not have the same number of variables");
@@ -143,7 +150,7 @@ main (int   argc,
     BoxArray ba_c2 = ba_c;
     ba_c2.refine(rr);
 
-    // grab the distribtion map from the coarse MultiFab
+    // grab the distribution map from the coarse MultiFab
     DistributionMapping dm = mf_c.DistributionMap();
 
     // create a fine MultiFab with same distribution mapping as coarse MultiFab

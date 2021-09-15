@@ -48,9 +48,9 @@
 
 #ifdef AMREX_USE_HDF5
 #include <hdf5.h>
-#ifdef AMREX_USE_HDF5_ASYNC
-#include "h5_vol_external_async_native.h"
-#endif
+/* #ifdef AMREX_USE_HDF5_ASYNC */
+/* #include "h5_vol_external_async_native.h" */
+/* #endif */
 #endif
 
 #include <algorithm>
@@ -74,7 +74,7 @@ namespace amrex {
 extern hid_t es_par_g;
 #endif
 /**
-* \brief A struct used for communicating particle data accross processes
+* \brief A struct used for communicating particle data across processes
 *  during multi-level operations.
 */
 struct ParticleCommData
@@ -124,7 +124,7 @@ struct ParticleInitType
 
 /**
  * \brief A distributed container for Particles sorted onto the levels, grids,
- * and tiles of a block-structured AMR hierarachy.
+ * and tiles of a block-structured AMR hierarchy.
  *
  * The data layout on a single tile is determined by the value of the following
  * template parameters:
@@ -140,13 +140,13 @@ template <int T_NStructReal, int T_NStructInt=0, int T_NArrayReal=0, int T_NArra
 class ParticleContainer : public ParticleContainerBase
 {
 public:
-    //! \brief number of extra Real components in the particle struct
+    //! \brief Number of extra Real components in the particle struct
     static constexpr int NStructReal = T_NStructReal;
-    //! \brief number of extra integer components in the particle struct
+    //! \brief Number of extra integer components in the particle struct
     static constexpr int NStructInt = T_NStructInt;
-    //! \brief number of extra Real components stored in struct-of-array form
+    //! \brief Number of extra Real components stored in struct-of-array form
     static constexpr int NArrayReal = T_NArrayReal;
-    //! \brief number of extra integer components stored in struct-of-array form
+    //! \brief Number of extra integer components stored in struct-of-array form
     static constexpr int NArrayInt = T_NArrayInt;
 
 private:
@@ -458,7 +458,7 @@ public:
     * In a local Redistribute, particles can only have moved a certain distance since the last
     * time Redistribute() was called. Thus, communication only needs to happen between neighboring
     * ranks. In a global Redistribute, the particles can potentially go from any rank to any rank.
-    * This usually happens after initialiation or when doing dynamic load balancing.
+    * This usually happens after initialization or when doing dynamic load balancing.
     *
     * \param lev_min The minimum level consider. Particles on levels less than this will not be
     *                touched, and particles on finer levels will not be assigned to levels less
@@ -470,7 +470,7 @@ public:
     *                Default: -1.
     * \param nGrow If particles are within nGrow cells of their current box, they will not moved.
     *              This is useful for subcycling methods, when fine level particles need to be
-    *              redistributed but are not neccessarily at the same time as those on the coarse
+    *              redistributed but are not necessarily at the same time as those on the coarse
     *              level.
     *              Default: 0
     * \param local If 0, this will be a non-local redistribute, meaning that particle can potentially
@@ -488,7 +488,7 @@ public:
     /**
      * \brief Sort the particles on each tile by groups of cells, given an IntVect bin_size
      *
-     *        If bin_size is the zero vector, this operation is a no-op.
+     * If bin_size is the zero vector, this operation is a no-op.
      *
      */
     void SortParticlesByBin (IntVect bin_size);
@@ -706,15 +706,15 @@ public:
      /**
       * \brief Writes particle data to disk in the AMReX native format.
       *
-          * \tparam F function type
-          *
+      * \tparam F function type
+      *
       * \param dir The base directory into which to write (i.e. "plt00000")
       * \param name The name of the sub-directory for this particle type (i.e. "Tracer")
       * \param write_real_comp for each real component, whether or not we include that component in the file
       * \param write_int_comp for each integer component, whether or not we include that component in the file
       * \param real_comp_names for each real component, a name to label the data with
       * \param int_comp_names for each integer component, a name to label the data with
-          * \param f callable that returns whether a given particle should be written or not
+      * \param f callable that returns whether a given particle should be written or not
       */
     template <class F>
     void WriteBinaryParticleData (const std::string& dir,
@@ -729,59 +729,8 @@ public:
 
     void CheckpointPost ();
 
-#ifdef AMREX_USE_HDF5
     /**
-     * \brief Writes a particle checkpoint to HDF5 file, suitable for restarting.
-     *
-     * \param dir The base directory into which to write (i.e. "plt00000")
-     * \param name The name of the sub-directory for this particle type (i.e. "Tracer")
-     */
-    void CheckpointHDF5 (const std::string& dir, const std::string& name) const;
-
-    /**
-     * \brief Writes a particle checkpoint to HDF5 file, suitable for restarting.
-     */
-    void CheckpointHDF5 (const std::string& dir, const std::string& name, bool is_checkpoint,
-                         const Vector<std::string>& real_comp_names = Vector<std::string>(),
-                         const Vector<std::string>& int_comp_names = Vector<std::string>()) const;
-
-     /**
-      * \brief Writes particle data to disk in the AMReX native format.
-      *
-      * \param dir The base directory into which to write (i.e. "plt00000")
-      * \param name The name of the sub-directory for this particle type (i.e. "Tracer")
-      * \param write_real_comp for each real component, whether or not we include that component in the file
-      * \param write_int_comp for each integer component, whether or not we include that component in the file
-      * \param real_comp_names for each real component, a name to label the data with
-      * \param int_comp_names for each integer component, a name to label the data with
-     */
-    void WriteHDF5ParticleData (const std::string& dir,
-                                  const std::string& name,
-                                  const Vector<int>& write_real_comp,
-                                  const Vector<int>& write_int_comp,
-                                  const Vector<std::string>& real_comp_names,
-                                  const Vector<std::string>&  int_comp_names) const;
-    /**
-     *   \brief Restart from checkpoint in HDF5 format
-     *
-     * \param dir The base directory into which to write (i.e. "plt00000")
-     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
-     */
-    void RestartHDF5 (const std::string& dir, const std::string& file);
-
-    /**
-     *   \brief Older version, for backwards compatibility
-     *
-     * \param dir The base directory into which to write (i.e. "plt00000")
-     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
-     * \param is_checkpoint Whether the particle id and cpu are included in the file.
-     */
-    void RestartHDF5 (const std::string& dir, const std::string& file, bool is_checkpoint);
-
-#endif
-
-    /**
-     *   \brief Restart from checkpoint
+     * \brief Restart from checkpoint
      *
      * \param dir The base directory into which to write (i.e. "plt00000")
      * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
@@ -789,7 +738,7 @@ public:
     void Restart (const std::string& dir, const std::string& file);
 
     /**
-     *   \brief Older version, for backwards compatibility
+     * \brief Older version, for backwards compatibility
      *
      * \param dir The base directory into which to write (i.e. "plt00000")
      * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
@@ -798,7 +747,7 @@ public:
     void Restart (const std::string& dir, const std::string& file, bool is_checkpoint);
 
     /**
-     *  \brief This version of WritePlotFile writes all components and assigns component names
+     * \brief This version of WritePlotFile writes all components and assigns component names
      *
      * \param dir The base directory into which to write (i.e. "plt00000")
      * \param name The name of the sub-directory for this particle type (i.e. "Tracer")
@@ -806,9 +755,9 @@ public:
     void WritePlotFile (const std::string& dir, const std::string& name) const;
 
     /**
-     *  \brief This version of WritePlotFile writes all components and assigns component names
+     * \brief This version of WritePlotFile writes all components and assigns component names
      *
-     *  This version also lets you pass in a functor to toggle whether each particle gets output.
+     * This version also lets you pass in a functor to toggle whether each particle gets output.
      *
      * \tparam F function type
      *
@@ -820,7 +769,7 @@ public:
     void WritePlotFile (const std::string& dir, const std::string& name, F&& f) const;
 
     /**
-     *  \brief This version of WritePlotFile writes all components and allows the user to specify the names of the components.
+     * \brief This version of WritePlotFile writes all components and allows the user to specify the names of the components.
      *
      * \param dir The base directory into which to write (i.e. "plt00000")
      * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
@@ -832,9 +781,9 @@ public:
                         const Vector<std::string>&  int_comp_names) const;
 
     /**
-     *  \brief This version of WritePlotFile writes all components and allows the user to specify the names of the components.
+     * \brief This version of WritePlotFile writes all components and allows the user to specify the names of the components.
      *
-     *  This version also lets you pass in a functor to toggle whether each particle gets output.
+     * This version also lets you pass in a functor to toggle whether each particle gets output.
      *
      * \tparam F function type
      *
@@ -842,7 +791,7 @@ public:
      * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
      * \param real_comp_names for each real component, a name to label the data with
      * \param int_comp_names for each integer component, a name to label the data with
-         * \param f callable that returns whether or not to write each particle
+     * \param f callable that returns whether or not to write each particle
      */
     template <class F>
     void WritePlotFile (const std::string& dir, const std::string& name,
@@ -850,8 +799,8 @@ public:
                         const Vector<std::string>&  int_comp_names, F&& f) const;
 
     /**
-     *  This version of WritePlotFile writes all components and allows the user to specify
-     *  the names of the components.
+     * \brief This version of WritePlotFile writes all components and allows the user to specify
+     * the names of the components.
      *
      * \param dir The base directory into which to write (i.e. "plt00000")
      * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
@@ -861,10 +810,10 @@ public:
                         const Vector<std::string>& real_comp_names) const;
 
     /**
-     *  This version of WritePlotFile writes all components and allows the user to specify
-     *  the names of the components.
+     * \brief This version of WritePlotFile writes all components and allows the user to specify
+     * the names of the components.
      *
-     *  This version also lets you pass in a functor to toggle whether each particle gets output.
+     * This version also lets you pass in a functor to toggle whether each particle gets output.
      *
      * \tparam F function type
      *
@@ -878,8 +827,8 @@ public:
                         const Vector<std::string>& real_comp_names, F&& f) const;
 
     /**
-     *  This version of WritePlotFile assigns component names, but allows the user to pass
-     *  in a vector of ints that toggle on / off the writing of specfic components.
+     * \brief This version of WritePlotFile assigns component names, but allows the user to pass
+     * in a vector of ints that toggle on / off the writing of specific components.
      *
      * \param dir The base directory into which to write (i.e. "plt00000")
      * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
@@ -892,10 +841,10 @@ public:
                         const Vector<int>& write_int_comp) const;
 
     /**
-     *  This version of WritePlotFile assigns component names, but allows the user to pass
-     *  in a vector of ints that toggle on / off the writing of specfic components.
+     * \brief This version of WritePlotFile assigns component names, but allows the user to pass
+     * in a vector of ints that toggle on / off the writing of specific components.
      *
-     *  This version also lets you pass in a functor to toggle whether each particle gets output.
+     * This version also lets you pass in a functor to toggle whether each particle gets output.
      *
      * \tparam F function type
      *
@@ -937,10 +886,10 @@ public:
      * the user should pass in vectors containing names of all the components, whether
      * they are written or not.
      *
-         *  This version also lets you pass in a functor to toggle whether each particle gets output.
-         *
-         * \tparam F function type
-         *
+     *  This version also lets you pass in a functor to toggle whether each particle gets output.
+     *
+     * \tparam F function type
+     *
      * \param dir The base directory into which to write (i.e. "plt00000")
      * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
      * \param write_real_comp for each real component, whether to include that comp in the file
@@ -963,6 +912,253 @@ public:
     void WritePlotFilePost ();
 
     void WriteAsciiFile (const std::string& file);
+
+#ifdef AMREX_USE_HDF5
+
+    /**
+    * \brief Write a contiguous chunk of real particle data to an HDF5 file.
+    *
+    * \param data A pointer to the start of the buffer to write
+    * \param size The number of elements to write
+    * \param os The HDF5 file into which to write the data
+    */
+    void WriteParticleRealDataHDF5 (void* data, size_t size, hid_t fid) const;
+
+    /**
+    * \brief Read a contiguous chunk of real particle data from an istream.
+    *
+    * \param data A pointer to the start of the buffer into which to read
+    * \param size The number of elements to read
+    * \param os The istream from which to read the data
+    * \param rd A RealDescriptor describing the type of the floating point data
+    */
+    void ReadParticleRealDataHDF5 (void* data, size_t size, hid_t fid);
+
+    /**
+     * \brief Writes a particle checkpoint to file, suitable for restarting.
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param name The name of the sub-directory for this particle type (i.e. "Tracer")
+     */
+    void CheckpointHDF5 (const std::string& dir, const std::string& name) const;
+
+    /**
+     * \brief Writes a particle checkpoint to file, suitable for restarting.
+     */
+    void CheckpointHDF5 (const std::string& dir, const std::string& name, bool is_checkpoint,
+                         const Vector<std::string>& real_comp_names = Vector<std::string>(),
+                         const Vector<std::string>& int_comp_names = Vector<std::string>()) const;
+
+     /**
+      * \brief Writes particle data to disk in the AMReX native format.
+      *
+      * \tparam F function type
+      *
+      * \param dir The base directory into which to write (i.e. "plt00000")
+      * \param name The name of the sub-directory for this particle type (i.e. "Tracer")
+      * \param write_real_comp for each real component, whether or not we include that component in the file
+      * \param write_int_comp for each integer component, whether or not we include that component in the file
+      * \param real_comp_names for each real component, a name to label the data with
+      * \param int_comp_names for each integer component, a name to label the data with
+      * \param f callable that returns whether a given particle should be written or not
+      */
+    template <class F>
+    void WriteHDF5ParticleData (const std::string& dir,
+                                const std::string& name,
+                                const Vector<int>& write_real_comp,
+                                const Vector<int>& write_int_comp,
+                                const Vector<std::string>& real_comp_names,
+                                const Vector<std::string>&  int_comp_names,
+                                                                F&& f) const;
+
+
+    void CheckpointPreHDF5 ();
+
+    void CheckpointPostHDF5 ();
+
+    /**
+     * \brief Restart from checkpoint
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     */
+    void RestartHDF5 (const std::string& dir, const std::string& file);
+
+    /**
+     * \brief Older version, for backwards compatibility
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param is_checkpoint Whether the particle id and cpu are included in the file.
+     */
+    void RestartHDF5 (const std::string& dir, const std::string& file, bool is_checkpoint);
+
+    /**
+     * \brief This version of WritePlotFile writes all components and assigns component names
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param name The name of the sub-directory for this particle type (i.e. "Tracer")
+     */
+    void WritePlotFileHDF5 (const std::string& dir, const std::string& name) const;
+
+    /**
+     * \brief This version of WritePlotFile writes all components and assigns component names
+     *
+     * This version also lets you pass in a functor to toggle whether each particle gets output.
+     *
+     * \tparam F function type
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param name The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param f callable that returns whether or not to write each particle
+     */
+    template <class F, typename std::enable_if<!std::is_same<F, Vector<std::string>>::value>::type* = nullptr>
+    void WritePlotFileHDF5 (const std::string& dir, const std::string& name, F&& f) const;
+
+    /**
+     * \brief This version of WritePlotFile writes all components and allows the user to specify the names of the components.
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param real_comp_names for each real component, a name to label the data with
+     * \param int_comp_names for each integer component, a name to label the data with
+     */
+    void WritePlotFileHDF5 (const std::string& dir, const std::string& name,
+                            const Vector<std::string>& real_comp_names,
+                            const Vector<std::string>&  int_comp_names) const;
+
+    /**
+     * \brief This version of WritePlotFile writes all components and allows the user to specify the names of the components.
+     *
+     * This version also lets you pass in a functor to toggle whether each particle gets output.
+     *
+     * \tparam F function type
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param real_comp_names for each real component, a name to label the data with
+     * \param int_comp_names for each integer component, a name to label the data with
+     * \param f callable that returns whether or not to write each particle
+     */
+    template <class F>
+    void WritePlotFileHDF5 (const std::string& dir, const std::string& name,
+                            const Vector<std::string>& real_comp_names,
+                            const Vector<std::string>&  int_comp_names, F&& f) const;
+
+    /**
+     * \brief This version of WritePlotFile writes all components and allows the user to specify
+     * the names of the components.
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param real_comp_names for each real component, a name to label the data with
+     */
+    void WritePlotFileHDF5 (const std::string& dir, const std::string& name,
+                            const Vector<std::string>& real_comp_names) const;
+
+    /**
+     * \brief This version of WritePlotFile writes all components and allows the user to specify
+     * the names of the components.
+     *
+     * This version also lets you pass in a functor to toggle whether each particle gets output.
+     *
+     * \tparam F function type
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param real_comp_names for each real component, a name to label the data with
+     * \param f callable that returns whether or not to write each particle
+     */
+    template <class F, typename std::enable_if<!std::is_same<F, Vector<std::string>>::value>::type* = nullptr>
+    void WritePlotFileHDF5 (const std::string& dir, const std::string& name,
+                            const Vector<std::string>& real_comp_names, F&& f) const;
+
+    /**
+     * \brief This version of WritePlotFile assigns component names, but allows the user to pass
+     * in a vector of ints that toggle on / off the writing of specfic components.
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param write_real_comp for each real component, whether to include that comp in the file
+     * \param write_int_comp for each integer component, whether to include that comp in the file
+     */
+    void WritePlotFileHDF5 (const std::string& dir,
+                            const std::string& name,
+                            const Vector<int>& write_real_comp,
+                            const Vector<int>& write_int_comp) const;
+
+    /**
+     * \brief This version of WritePlotFile assigns component names, but allows the user to pass
+     * in a vector of ints that toggle on / off the writing of specfic components.
+     *
+     * This version also lets you pass in a functor to toggle whether each particle gets output.
+     *
+     * \tparam F function type
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param write_real_comp for each real component, whether to include that comp in the file
+     * \param write_int_comp for each integer component, whether to include that comp in the file
+     * \param f callable that returns whether or not to write each particle
+     */
+    template <class F>
+    void WritePlotFileHDF5 (const std::string& dir,
+                            const std::string& name,
+                            const Vector<int>& write_real_comp,
+                            const Vector<int>& write_int_comp, F&& f) const;
+
+    /**
+     * \brief This is the most general version of WritePlotFile, which takes component
+     * names and flags for whether to write each variable as components. Note that
+     * the user should pass in vectors containing names of all the components, whether
+     * they are written or not.
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param write_real_comp for each real component, whether to include that comp in the file
+     * \param write_int_comp for each integer component, whether to include that comp in the file
+     * \param real_comp_names for each real component, a name to label the data with
+     * \param int_comp_names for each integer component, a name to label the data with
+     */
+    void WritePlotFileHDF5 (const std::string& dir,
+                            const std::string& name,
+                            const Vector<int>& write_real_comp,
+                            const Vector<int>& write_int_comp,
+                            const Vector<std::string>& real_comp_names,
+                            const Vector<std::string>&  int_comp_names) const;
+
+    /**
+     * \brief This is the most general version of WritePlotFile, which takes component
+     * names and flags for whether to write each variable as components. Note that
+     * the user should pass in vectors containing names of all the components, whether
+     * they are written or not.
+     *
+     *  This version also lets you pass in a functor to toggle whether each particle gets output.
+     *
+     * \tparam F function type
+     *
+     * \param dir The base directory into which to write (i.e. "plt00000")
+     * \param file The name of the sub-directory for this particle type (i.e. "Tracer")
+     * \param write_real_comp for each real component, whether to include that comp in the file
+     * \param write_int_comp for each integer component, whether to include that comp in the file
+     * \param real_comp_names for each real component, a name to label the data with
+     * \param int_comp_names for each integer component, a name to label the data with
+     * \param f callable that returns whether or not to write each particle
+     */
+    template <class F>
+    void WritePlotFileHDF5 (const std::string& dir,
+                            const std::string& name,
+                            const Vector<int>& write_real_comp,
+                            const Vector<int>& write_int_comp,
+                            const Vector<std::string>& real_comp_names,
+                            const Vector<std::string>&  int_comp_names,
+                            F&& f) const;
+
+    void WritePlotFilePreHDF5 ();
+
+    void WritePlotFilePostHDF5 ();
+
+#endif /*AMREX_USE_HDF5*/
 
     const Vector<ParticleLevel>& GetParticles () const { return m_particles; }
     Vector      <ParticleLevel>& GetParticles ()       { return m_particles; }
@@ -1102,17 +1298,17 @@ public:
     Gpu::DeviceVector<int> d_communicate_real_comp;
     Gpu::DeviceVector<int> d_communicate_int_comp;
 
-    //! ---- variables for i/o optimization saved for pre and post checkpoint
+    //! Variables for i/o optimization saved for pre and post checkpoint
     mutable bool levelDirectoriesCreated;
     mutable bool usePrePost;
     mutable bool doUnlink;
     int maxnextidPrePost;
     mutable int nOutFilesPrePost;
     Long nparticlesPrePost;
-    Vector<Long> nParticlesAtLevelPrePost;          //!< ---- [level]
-    mutable Vector<Vector<int>>  whichPrePost;      //!< ---- [level]
-    mutable Vector<Vector<int>>  countPrePost;      //!< ---- [level]
-    mutable Vector<Vector<Long>> wherePrePost;      //!< ---- [level]
+    Vector<Long> nParticlesAtLevelPrePost;
+    mutable Vector<Vector<int>>  whichPrePost;
+    mutable Vector<Vector<int>>  countPrePost;
+    mutable Vector<Vector<Long>> wherePrePost;
     mutable std::string HdrFileNamePrePost;
     mutable Vector<std::string> filePrefixPrePost;
 
@@ -1155,13 +1351,19 @@ public:
                     Vector<int>& which, Vector<int>& count, Vector<Long>& where,
                     const Vector<int>& write_real_comp, const Vector<int>& write_int_comp,
                     const Vector<std::map<std::pair<int, int>,IntVector>>& particle_io_flags) const;
+#ifdef AMREX_USE_HDF5
+    void
+    WriteParticlesHDF5 (int level, hid_t grp,
+                        Vector<int>& which, Vector<int>& count, Vector<Long>& where,
+                        const Vector<int>& write_real_comp, const Vector<int>& write_int_comp,
+                        const Vector<std::map<std::pair<int, int>,IntVector>>& particle_io_flags) const;
+#endif
+
 protected:
 
 #ifdef AMREX_USE_HDF5
-void WriteParticlesHDF5 ( hid_t grp, int level, Vector<int>& count, Vector<Long>& where ) const;
-
 template <class RTYPE>
-void ReadParticlesHDF5 (hsize_t offset, hsize_t cnt, int grd, int lev, hid_t int_dset, hid_t real_dset, int finest_level_in_file);
+    void ReadParticlesHDF5 (hsize_t offset, hsize_t count, int grd, int lev, hid_t int_dset, hid_t real_dset, int finest_level_in_file);
 #endif
 
     template <class RTYPE>
@@ -1172,7 +1374,6 @@ void ReadParticlesHDF5 (hsize_t offset, hsize_t cnt, int grd, int lev, hid_t int
     DenseBins<ParticleType> m_bins;
 
 private:
-
     virtual void particlePostLocate (ParticleType& /*p*/, const ParticleLocData& /*pld*/,
                                      const int /*lev*/) {}
 

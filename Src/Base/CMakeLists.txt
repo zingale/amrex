@@ -1,4 +1,5 @@
 target_include_directories(amrex PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}>)
+target_include_directories(amrex PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_LIST_DIR}/Parser>)
 
 target_sources( amrex
    PRIVATE
@@ -33,7 +34,6 @@ target_sources( amrex
    AMReX_Random.H
    AMReX_RandomEngine.H
    AMReX_Random.cpp
-   AMReX_Slopes_K.H
    AMReX_BLassert.H
    AMReX_ArrayLim.H
    AMReX_REAL.H
@@ -165,6 +165,8 @@ target_sources( amrex
    AMReX_BC_TYPES.H
    AMReX_FilCC_${AMReX_SPACEDIM}D_C.H
    AMReX_FilCC_C.H
+   AMReX_FilFC_${AMReX_SPACEDIM}D_C.H
+   AMReX_FilFC_C.H
    AMReX_FilCC_C.cpp
    AMReX_FilND_C.H
    AMReX_FilND_C.cpp
@@ -186,8 +188,6 @@ target_sources( amrex
    AMReX_GpuTypes.H
    AMReX_GpuControl.H
    AMReX_GpuControl.cpp
-   AMReX_GpuFuse.H
-   AMReX_GpuFuse.cpp
    AMReX_GpuLaunch.H
    AMReX_GpuLaunchGlobal.H
    AMReX_GpuLaunchMacrosG.H
@@ -213,6 +213,8 @@ target_sources( amrex
    AMReX_MFParallelFor.H
    AMReX_MFParallelForC.H
    AMReX_MFParallelForG.H
+   AMReX_TagParallelFor.H
+   AMReX_ParReduce.H
    # CUDA --------------------------------------------------------------------
    AMReX_CudaGraph.H
    # Machine model -----------------------------------------------------------
@@ -224,6 +226,27 @@ target_sources( amrex
    # Profiling ---------------------------------------------------------------
    AMReX_BLProfiler.cpp
    AMReX_BLBackTrace.cpp
+   # Parser ---------------------------------------------------------------
+   Parser/AMReX_Parser.cpp
+   Parser/AMReX_Parser.H
+   Parser/AMReX_Parser_Exe.cpp
+   Parser/AMReX_Parser_Exe.H
+   Parser/AMReX_Parser_Y.cpp
+   Parser/AMReX_Parser_Y.H
+   Parser/amrex_parser.lex.cpp
+   Parser/amrex_parser.lex.h
+   Parser/amrex_parser.tab.cpp
+   Parser/amrex_parser.tab.h
+   Parser/AMReX_IParser.cpp
+   Parser/AMReX_IParser.H
+   Parser/AMReX_IParser_Exe.cpp
+   Parser/AMReX_IParser_Exe.H
+   Parser/AMReX_IParser_Y.cpp
+   Parser/AMReX_IParser_Y.H
+   Parser/amrex_iparser.lex.cpp
+   Parser/amrex_iparser.lex.h
+   Parser/amrex_iparser.tab.cpp
+   Parser/amrex_iparser.tab.h
    # Forward declaration -----------------------------------------------------
    AMReX_BaseFwd.H
    )
